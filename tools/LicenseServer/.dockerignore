@@ -1,0 +1,45 @@
+# CARNITRIX License Server - Docker build ignore
+# Context root: tools/LicenseServer (Railway Root Directory).
+# NEVER ignore license-public.pem - it is required at startup for key verification.
+
+# Secrets / credentials (never expected in this folder, but fail-safe)
+license-private.pem
+license-private.pem.tmp
+license-salt.txt
+*.pfx
+*.p12
+*.snk
+*.key
+secrets/
+.env
+.env.*
+*.env
+
+# Databases / runtime state
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+data/
+
+# Build output
+bin/
+obj/
+out/
+publish/
+Debug/
+Release/
+x64/
+x86/
+
+# Tooling / temp
+.vs/
+.idea/
+.vscode/
+*.log
+*.tmp
+*.temp
+*.bak
+Thumbs.db
+.DS_Store

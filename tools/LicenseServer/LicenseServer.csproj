@@ -10,4 +10,17 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.8" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Keep private keys, secrets and certificates out of the published output. -->
+    <None Remove="**/*.pem" />
+    <None Remove="**/*.pfx" />
+    <None Remove="**/*.key" />
+    <None Remove="**/secrets/**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Public signing key must live inside the Docker build context (tools/LicenseServer). -->
+    <Content Include="license-public.pem" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="license-public.pem" />
+  </ItemGroup>
+
 </Project>

@@ -1,10 +1,15 @@
-﻿using Microsoft.Data.Sqlite;
+using Microsoft.Data.Sqlite;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
+
+// Railway / Linux container compatibility: bind to 0.0.0.0 on the PORT provided by the host.
+var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";
+builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+
 string dbPath = config["LicenseDb:Path"] ?? Path.Combine(AppContext.BaseDirectory, "data", "license-server.db");
 string adminToken = config["Admin:Token"] ?? Environment.GetEnvironmentVariable("SHANO_LICENSE_ADMIN_TOKEN") ?? "";
 string privateKeyPath = config["Signing:PrivateKeyPath"] ?? Environment.GetEnvironmentVariable("SHANO_LICENSE_PRIVATE_KEY_PATH") ?? "";
@@ -25,6 +30,69 @@ if (args.Length > 0 && string.Equals(args[0], "import", StringComparison.Ordinal
 
 var app = builder.Build();
 EnsureDb(dbPath);
+
+// Secure one-time Railway RSA private-key bootstrap.
+static string ResolveSigningPublicKeyPath()
+{
+    var candidates = new[]
+    {
+        Path.Combine(AppContext.BaseDirectory, "license-public.pem"),
+        Path.Combine(AppContext.BaseDirectory, "..", "..", "tools", "license-public.pem"),
+        Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "tools", "license-public.pem"),
+        Path.Combine(Environment.CurrentDirectory, "tools", "license-public.pem"),
+        Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "tools", "license-public.pem")
+    };
+    foreach (var candidate in candidates)
+    {
+        if (!string.IsNullOrWhiteSpace(candidate) && File.Exists(candidate)) return candidate;
+    }
+    return string.Empty;
+}
+
+var signingPublicKeyPath = ResolveSigningPublicKeyPath();
+var bootstrapPrivateKeyPath = "/data/license-private.pem";
+if (!File.Exists(bootstrapPrivateKeyPath))
+{
+    string? pemFromSecret = Environment.GetEnvironmentVariable("LICENSE_PRIVATE_KEY_PEM");
+    if (string.IsNullOrWhiteSpace(pemFromSecret))
+    {
+        throw new InvalidOperationException("Signing key bootstrap skipped: LICENSE_PRIVATE_KEY_PEM is not set and /data/license-private.pem does not exist.");
+    }
+    var bootstrapDir = Path.GetDirectoryName(Path.GetFullPath(bootstrapPrivateKeyPath))!;
+    Directory.CreateDirectory(bootstrapDir);
+    var bootstrapTmp = Path.Combine(bootstrapDir, "license-private.pem.tmp");
+    File.WriteAllText(bootstrapTmp, pemFromSecret);
+    File.Move(bootstrapTmp, bootstrapPrivateKeyPath, overwrite: false);
+    // Restrict permissions on Linux: owner read/write only (0600).
+    if (!OperatingSystem.IsWindows())
+    {
+        File.SetUnixFileMode(bootstrapPrivateKeyPath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+    }
+}
+if (!File.Exists(bootstrapPrivateKeyPath))
+{
+    throw new InvalidOperationException("Signing key missing after bootstrap: " + bootstrapPrivateKeyPath);
+}
+using (var rsaCheck = RSA.Create())
+{
+    rsaCheck.ImportFromPem(File.ReadAllText(bootstrapPrivateKeyPath));
+    using (var rsaPubCheck = RSA.Create())
+    {
+        if (string.IsNullOrWhiteSpace(signingPublicKeyPath) || !File.Exists(signingPublicKeyPath))
+        {
+            throw new InvalidOperationException("Signing public key not found: " + signingPublicKeyPath);
+        }
+        rsaPubCheck.ImportFromPem(File.ReadAllText(signingPublicKeyPath));
+        var privParams = rsaCheck.ExportParameters(false);
+        var pubParams = rsaPubCheck.ExportParameters(false);
+        bool modulusMatch = privParams.Modulus.AsSpan().SequenceEqual(pubParams.Modulus);
+        bool exponentMatch = privParams.Exponent.AsSpan().SequenceEqual(pubParams.Exponent);
+        if (!modulusMatch || !exponentMatch)
+        {
+            throw new InvalidOperationException("Signing key mismatch: RSA private key does not match the desktop public key.");
+        }
+    }
+}
 
 bool IsAdmin(HttpRequest req)
 {

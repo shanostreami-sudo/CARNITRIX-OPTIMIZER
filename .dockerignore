@@ -1,0 +1,60 @@
+# ============================================================
+# CARNITRIX OPTIMIZER - Docker build ignore (repo root context)
+# Excludes secrets, build output, databases and temp files.
+# NEVER exclude tools/license-public.pem (public key is required).
+# ============================================================
+
+# ---------- Secrets / credentials ----------
+secrets/
+secrets.json
+*secret*.json
+.env
+.env.*
+*.env
+*.pfx
+*.p12
+*.snk
+*.key
+license-private.pem
+license-salt.txt
+appsettings.Development.json
+appsettings.Local.json
+
+# ---------- Databases / runtime state ----------
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+data/
+
+# ---------- Build output ----------
+bin/
+obj/
+out/
+publish/
+publish_installer/
+publish_update/
+releases/
+artifacts/
+Debug/
+Release/
+x64/
+x86/
+
+# ---------- VCS / tooling ----------
+.git/
+.gitignore
+.vs/
+.idea/
+.vscode/
+
+# ---------- Logs / temporary ----------
+*.log
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej
+Thumbs.db
+.DS_Store
