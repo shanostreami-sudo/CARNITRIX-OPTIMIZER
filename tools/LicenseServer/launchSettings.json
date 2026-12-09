@@ -1,0 +1,27 @@
+﻿{
+  "$schema": "http://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "http": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:5013",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "SHANO_LICENSE_PRIVATE_KEY_PATH": "C:\\Users\\Admin\\Desktop\\appshano\\secrets\\license-private.pem",
+        "LicenseDb__Path": "C:\\Users\\Admin\\Desktop\\appshano\\tools\\LicenseServer\\bin\\Debug\\net8.0\\data\\license-server.db"
+      }
+    },
+    "https": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "https://localhost:7038;http://localhost:5013",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "SHANO_LICENSE_PRIVATE_KEY_PATH": "C:\\Users\\Admin\\Desktop\\appshano\\secrets\\license-private.pem",
+        "LicenseDb__Path": "C:\\Users\\Admin\\Desktop\\appshano\\tools\\LicenseServer\\bin\\Debug\\net8.0\\data\\license-server.db"
+      }
+    }
+  }
+}
