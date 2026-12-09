@@ -1,2 +1,1 @@
-
 License Server source files.
